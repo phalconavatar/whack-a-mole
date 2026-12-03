@@ -2,7 +2,7 @@
 
 A simple, kid-friendly whack-a-mole game in a single HTML file. No downloads, no ads, works offline.
 
-**Play it online:** LIVE_LINK
+**Play it online:** https://phalconavatar.github.io/whack-a-mole/
 
 ## How to play
 
