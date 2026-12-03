@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Whack-a-Mole!</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
+    background: linear-gradient(#87ceeb 0%, #bfe9ff 40%, #7ccf5a 40%, #5cb23d 100%);
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer;
+  }
+  h1 {
+    margin: 16px 0 4px; font-size: clamp(32px, 7vw, 60px); color: #fff;
+    text-shadow: 3px 3px 0 #e8590c, 6px 6px 0 rgba(0,0,0,.15);
+  }
+  .hud { display: flex; gap: 16px; margin-bottom: 12px; }
+  .pill {
+    background: #fff; border-radius: 999px; padding: 8px 22px;
+    font-size: clamp(20px, 4vw, 30px); font-weight: bold; color: #333;
+    box-shadow: 0 4px 0 rgba(0,0,0,.15);
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: clamp(10px, 3vw, 28px); width: min(94vw, 620px); padding: 10px;
+  }
+  .hole {
+    position: relative; aspect-ratio: 1 / 1; overflow: hidden;
+    border-radius: 0 0 50% 50%;
+  }
+  .hole::after { /* the dirt hole */
+    content: ""; position: absolute; left: 5%; right: 5%; bottom: 4%; height: 30%;
+    background: radial-gradient(ellipse at center, #3b2414 55%, #6b4423 70%, transparent 72%);
+    z-index: 0;
+  }
+  .mole {
+    position: absolute; left: 18%; width: 64%; height: 80%;
+    bottom: -85%; transition: bottom .15s ease-out; z-index: 1;
+    background: #8b5a2b; border-radius: 50% 50% 40% 40%;
+    border: 4px solid #5e3a17;
+  }
+  .hole.up .mole { bottom: 8%; }
+  .mole .eye {
+    position: absolute; top: 26%; width: 16%; height: 16%;
+    background: #111; border-radius: 50%; box-shadow: inset 3px 3px 0 #fff;
+  }
+  .mole .eye.l { left: 24%; } .mole .eye.r { right: 24%; }
+  .mole .nose {
+    position: absolute; top: 44%; left: 37%; width: 26%; height: 15%;
+    background: #ff8fab; border-radius: 50%; border: 3px solid #c9184a;
+  }
+  .mole .cheek {
+    position: absolute; top: 52%; width: 14%; height: 8%;
+    background: #ffb3c6; border-radius: 50%; opacity: .8;
+  }
+  .mole .cheek.l { left: 12%; } .mole .cheek.r { right: 12%; }
+  .mole .teeth {
+    position: absolute; top: 59%; left: 42%; width: 16%; height: 10%;
+    background: #fff; border: 2px solid #999; border-top: none; border-radius: 0 0 4px 4px;
+  }
+  .hole.hit .mole { background: #b07d4f; }
+  .hole.hit .eye { background: none; box-shadow: none; }
+  .hole.hit .eye::before { content: "✖"; color: #111; font-size: clamp(12px, 3vw, 22px); position: absolute; inset: -30% 0 0 0; text-align: center; }
+  .pop {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    font-size: clamp(22px, 5vw, 36px); font-weight: bold; color: #ffd43b;
+    text-shadow: 2px 2px 0 #e8590c; z-index: 3; pointer-events: none;
+    animation: pop .7s ease-out forwards;
+  }
+  @keyframes pop { to { top: -30%; opacity: 0; } }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  .card {
+    background: #fff; border-radius: 28px; padding: 28px 36px; text-align: center;
+    box-shadow: 0 10px 0 rgba(0,0,0,.2); max-width: 90vw;
+  }
+  .card h2 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 44px); color: #e8590c; }
+  .card p { font-size: clamp(18px, 4vw, 24px); margin: 8px 0 18px; color: #444; }
+  button {
+    font: inherit; font-size: clamp(22px, 5vw, 32px); font-weight: bold;
+    background: #ffd43b; color: #5c3d00; border: none; border-radius: 999px;
+    padding: 14px 40px; box-shadow: 0 6px 0 #e0a800; cursor: pointer;
+  }
+  button:active { transform: translateY(4px); box-shadow: 0 2px 0 #e0a800; }
+  .hidden { display: none; }
+  .speeds { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .speeds button {
+    font-size: clamp(16px, 3.5vw, 22px); padding: 10px 18px;
+    background: #e9ecef; color: #555; box-shadow: 0 4px 0 #adb5bd;
+  }
+  .speeds button.on { background: #74c0fc; color: #fff; box-shadow: 0 4px 0 #1c7ed6; }
+  .levelup {
+    position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%);
+    font-size: clamp(36px, 9vw, 70px); font-weight: bold; color: #fff;
+    text-shadow: 3px 3px 0 #1c7ed6, 6px 6px 0 rgba(0,0,0,.2);
+    pointer-events: none; z-index: 5; animation: lvl 1.2s ease-out forwards;
+  }
+  @keyframes lvl { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+    20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
+
+  /* hammer cursor */
+  .hammer {
+    position: fixed; font-size: 54px; pointer-events: none; z-index: 20;
+    transform: translate(-30%, -70%) rotate(-20deg); transition: transform .06s;
+  }
+  .hammer.swing { transform: translate(-30%, -70%) rotate(-70deg); }
+  @media (hover: none) { .hammer { display: none; } }
+</style>
+</head>
+<body>
+  <h1>Whack-a-Mole!</h1>
+  <div class="hud">
+    <div class="pill">⭐ <span id="score">0</span></div>
+    <div class="pill">⏰ <span id="time">30</span></div>
+    <div class="pill">🚀 <span id="level">1</span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h2 id="title">Ready?</h2>
+      <p id="msg">Bonk the moles when they pop up!</p>
+      <div class="speeds" id="speeds">
+        <button data-speed="slow">🐢 Slow</button>
+        <button data-speed="medium">🐰 Medium</button>
+        <button data-speed="fast">🐆 Fast</button>
+      </div>
+      <button id="start">Play! ▶</button>
+    </div>
+  </div>
+
+  <div class="hammer" id="hammer">🔨</div>
+
+<script>
+  const GAME_SECONDS = 30;
+  const grid = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const overlay = document.getElementById('overlay');
+  const hammer = document.getElementById('hammer');
+  const holes = [];
+
+  for (let i = 0; i < 9; i++) {
+    const h = document.createElement('div');
+    h.className = 'hole';
+    h.innerHTML = `<div class="mole">
+      <div class="eye l"></div><div class="eye r"></div>
+      <div class="cheek l"></div><div class="cheek r"></div>
+      <div class="nose"></div><div class="teeth"></div></div>`;
+    h.addEventListener('pointerdown', () => whack(h));
+    grid.appendChild(h);
+    holes.push(h);
+  }
+
+  const levelEl = document.getElementById('level');
+  let score = 0, timeLeft = GAME_SECONDS, playing = false, timerId, popId;
+
+  // Speed choice: bigger number = slower moles
+  const SPEEDS = { slow: 1.6, medium: 1.0, fast: 0.65 };
+  const POINTS_PER_LEVEL = 5;
+  let speed = localStorage.getItem('mole-speed') || 'medium';
+  if (!SPEEDS[speed]) speed = 'medium';
+  const speedBtns = document.querySelectorAll('#speeds button');
+  function pickSpeed(s) {
+    speed = s;
+    localStorage.setItem('mole-speed', s);
+    speedBtns.forEach(b => b.classList.toggle('on', b.dataset.speed === s));
+  }
+  speedBtns.forEach(b => b.addEventListener('click', () => { pickSpeed(b.dataset.speed); beep(700, .08, 'sine'); }));
+  pickSpeed(speed);
+
+  const getBest = () => Number(localStorage.getItem('mole-best-' + speed) || 0);
+  const level = () => 1 + Math.floor(score / POINTS_PER_LEVEL);
+  // Each level makes moles ~12% quicker, capped so it never gets impossible
+  const pace = () => SPEEDS[speed] * Math.max(0.35, Math.pow(0.88, level() - 1));
+
+  // --- simple sounds, no files needed ---
+  let ctx;
+  function beep(freq, dur, type = 'square', slideTo) {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+      g.gain.setValueAtTime(.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function popUp() {
+    if (!playing) return;
+    const free = holes.filter(h => !h.classList.contains('up'));
+    if (free.length) {
+      const h = free[Math.floor(Math.random() * free.length)];
+      h.classList.remove('hit');
+      h.classList.add('up');
+      // starts slow, moles stay up shorter as the level goes up
+      const stay = (1100 + Math.random() * 600) * pace();
+      h._down = setTimeout(() => h.classList.remove('up'), stay);
+    }
+    popId = setTimeout(popUp, (750 + Math.random() * 550) * pace());
+  }
+
+  function whack(h) {
+    if (!playing || !h.classList.contains('up') || h.classList.contains('hit')) return;
+    const oldLevel = level();
+    score++;
+    scoreEl.textContent = score;
+    if (level() > oldLevel) {
+      levelEl.textContent = level();
+      const l = document.createElement('div');
+      l.className = 'levelup';
+      l.textContent = 'Faster! 🚀';
+      document.body.appendChild(l);
+      setTimeout(() => l.remove(), 1200);
+      [660, 880, 1100].forEach((f, i) => setTimeout(() => beep(f, .12, 'triangle'), i * 90));
+    }
+    h.classList.add('hit');
+    beep(600, .15, 'square', 200);
+    const p = document.createElement('div');
+    p.className = 'pop';
+    p.textContent = ['+1', 'Bonk!', 'Yay!', 'Pow!'][Math.floor(Math.random() * 4)];
+    h.appendChild(p);
+    setTimeout(() => p.remove(), 700);
+    clearTimeout(h._down);
+    setTimeout(() => h.classList.remove('up'), 300);
+  }
+
+  function start() {
+    score = 0; timeLeft = GAME_SECONDS; playing = true;
+    scoreEl.textContent = 0; timeEl.textContent = timeLeft; levelEl.textContent = 1;
+    holes.forEach(h => h.classList.remove('up', 'hit'));
+    overlay.classList.add('hidden');
+    beep(400, .1); setTimeout(() => beep(800, .15), 120);
+    popUp();
+    timerId = setInterval(() => {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 5 && timeLeft > 0) beep(900, .08, 'sine');
+      if (timeLeft <= 0) end();
+    }, 1000);
+  }
+
+  function end() {
+    playing = false;
+    clearInterval(timerId); clearTimeout(popId);
+    holes.forEach(h => { clearTimeout(h._down); h.classList.remove('up'); });
+    let best = getBest();
+    const newBest = score > best;
+    if (newBest) { best = score; localStorage.setItem('mole-best-' + speed, best); }
+    document.getElementById('title').textContent = newBest ? '🏆 New Record!' : '🎉 Great Job!';
+    document.getElementById('msg').textContent =
+      `You bonked ${score} mole${score === 1 ? '' : 's'} and reached level ${level()}! Best on ${speed}: ${best}`;
+    document.getElementById('start').textContent = 'Play Again! ▶';
+    overlay.classList.remove('hidden');
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle'), i * 130));
+  }
+
+  document.getElementById('start').addEventListener('click', start);
+
+  // hammer follows the mouse
+  document.addEventListener('pointermove', e => {
+    hammer.style.left = e.clientX + 'px';
+    hammer.style.top = e.clientY + 'px';
+  });
+  document.addEventListener('pointerdown', () => {
+    hammer.classList.add('swing');
+    setTimeout(() => hammer.classList.remove('swing'), 100);
+  });
+</script>
+</body>
+</html>
