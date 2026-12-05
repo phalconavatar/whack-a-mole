@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- background -->
+  <rect width="512" height="512" fill="#3cb95a"/>
+  <!-- hole (back) -->
+  <ellipse cx="256" cy="398" rx="168" ry="46" fill="#4a2a10"/>
+  <!-- mole -->
+  <path d="M148 398 V236 A108 108 0 0 1 364 236 V398 Z" fill="#a8672f" stroke="#4a2a10" stroke-width="14" stroke-linejoin="round"/>
+  <!-- eyes -->
+  <circle cx="212" cy="226" r="22" fill="#4a2a10"/>
+  <circle cx="300" cy="226" r="22" fill="#4a2a10"/>
+  <circle cx="219" cy="218" r="8" fill="#ffffff"/>
+  <circle cx="307" cy="218" r="8" fill="#ffffff"/>
+  <!-- nose -->
+  <ellipse cx="256" cy="274" rx="36" ry="25" fill="#ff7aa2" stroke="#4a2a10" stroke-width="10"/>
+  <!-- teeth -->
+  <rect x="234" y="303" width="44" height="34" rx="4" fill="#ffffff" stroke="#4a2a10" stroke-width="8"/>
+  <!-- hole (front lip, hides the mole's base) -->
+  <path d="M88 398 A168 46 0 0 0 424 398 Z" fill="#4a2a10"/>
+</svg>
